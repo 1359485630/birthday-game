@@ -9,7 +9,7 @@
       margin: 0;
       padding: 0;
       font-family: sans-serif;
-      background: #f0f0f0;
+      background: #f0f8ff;
       overflow: hidden;
     }
     #gameArea {
@@ -19,21 +19,22 @@
     }
     canvas {
       display: block;
-      background: #eee;
+      background: #a2d5f2;
       margin: auto;
     }
     /* 方向键十字布局 */
     #controls {
       position: fixed;
-      left: 20px;
+      left: 50%;
       bottom: 20px;
-      width: 120px;
-      height: 120px;
+      transform: translateX(-50%);
+      width: 150px;
+      height: 150px;
     }
     .btn {
       position: absolute;
-      width: 40px;
-      height: 40px;
+      width: 50px;
+      height: 50px;
       background-color: #ff4081;
       border: none;
       border-radius: 50%;
@@ -41,12 +42,15 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 20px;
+      font-size: 24px;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+      transition: transform 0.1s;
     }
-    #upBtn { top: 0; left: 40px; }
-    #downBtn { bottom: 0; left: 40px; }
-    #leftBtn { top: 40px; left: 0; }
-    #rightBtn { top: 40px; right: 0; }
+    .btn:active { transform: scale(0.9); }
+    #upBtn { top: 0; left: 50px; }
+    #downBtn { bottom: 0; left: 50px; }
+    #leftBtn { top: 50px; left: 0; }
+    #rightBtn { top: 50px; right: 0; }
   </style>
 </head>
 <body>
@@ -63,77 +67,83 @@
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
 
-    const tileSize = 50; // 格子大小
-    const cols = 15;     // 横版 15 列
-    const rows = 10;     // 10 行
-    canvas.width = cols * tileSize;
-    canvas.height = rows * tileSize;
+    // 横屏适配
+    const cols = 15;
+    const rows = 10;
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    const tileSize = Math.min(canvas.width / cols, canvas.height / rows);
 
-    // 简单迷宫地图 0=地板, 1=墙
-    const map = [
-      [0,0,1,0,0,0,0,1,0,0,0,1,0,0,0],
-      [1,0,1,0,1,1,0,1,0,1,0,1,0,1,0],
-      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-      [0,1,0,1,1,0,1,1,0,1,1,0,1,1,0],
-      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-      [0,1,1,0,1,1,0,1,1,0,1,1,0,1,0],
-      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-      [1,0,1,0,1,0,1,0,1,0,1,0,1,0,1],
-      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-      [0,1,0,1,0,1,0,1,0,1,0,1,0,1,0]
-    ];
+    // 生成唯一通路迷宫 (DFS 简单版)
+    const map = Array.from({length: rows},()=>Array(cols).fill(1));
 
-    // 玩家位置
-    const player = { x: 0, y: 9, color: "blue" };
-    // 道具和终点
-    const gift = { x: 14, y: 0, symbol: "🎁" };
-    const monster = { x: 7, y: 5, symbol: "👾" };
-    const goal = { x: 14, y: 9, symbol: "🎂" };
+    function generateMaze(x, y){
+      map[y][x] = 0;
+      const dirs = [[0,1],[1,0],[0,-1],[-1,0]];
+      shuffle(dirs);
+      for(const [dx,dy] of dirs){
+        const nx = x+dx*2;
+        const ny = y+dy*2;
+        if(ny>=0 && ny<rows && nx>=0 && nx<cols && map[ny][nx]===1){
+          map[y+dy][x+dx] = 0;
+          generateMaze(nx, ny);
+        }
+      }
+    }
+    function shuffle(arr){ for(let i=arr.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [arr[i],arr[j]]=[arr[j],arr[i]];} }
+    generateMaze(0, rows-1); // 起点左下
 
+    // 玩家和元素
+    const player = { x:0, y:rows-1, symbol:"🚀" };
+    const gift = { x:cols-1, y:0, symbol:"🎁" };
+    const monster = { x:Math.floor(cols/2), y:Math.floor(rows/2), symbol:"👾" };
+    const goal = { x:cols-1, y:rows-1, symbol:"🎂" };
     let gameOver = false;
 
-    function drawMap() {
-      for(let y=0; y<rows; y++){
-        for(let x=0; x<cols; x++){
-          if(map[y][x] === 1){
-            ctx.fillStyle = "#444"; // 墙
-          } else {
-            ctx.fillStyle = "#fff"; // 地板
-          }
+    // 地板装饰 emoji
+    const floorEmojis = ["🌿","🌸","🌱","💠","🌳","🧱"];
+
+    function drawMap(){
+      for(let y=0;y<rows;y++){
+        for(let x=0;x<cols;x++){
+          ctx.fillStyle = map[y][x]===1?"#666":"#fff";
           ctx.fillRect(x*tileSize, y*tileSize, tileSize, tileSize);
-          ctx.strokeStyle = "#ccc";
+          ctx.strokeStyle="#ccc";
           ctx.strokeRect(x*tileSize, y*tileSize, tileSize, tileSize);
+          if(map[y][x]===0){
+            const emoji = floorEmojis[Math.floor(Math.random()*floorEmojis.length)];
+            ctx.font = `${tileSize*0.7}px sans-serif`;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(emoji, x*tileSize+tileSize/2, y*tileSize+tileSize/2);
+          }
         }
       }
     }
 
-    function drawTile(x, y, content, isColor=false){
-      if(isColor){
-        ctx.fillStyle = content;
-        ctx.fillRect(x*tileSize, y*tileSize, tileSize, tileSize);
-      } else {
-        ctx.font = `${tileSize*0.8}px sans-serif`;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(content, x*tileSize + tileSize/2, y*tileSize + tileSize/2);
-      }
+    function drawTile(obj){
+      ctx.font = `${tileSize*0.8}px sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(obj.symbol, obj.x*tileSize+tileSize/2, obj.y*tileSize+tileSize/2);
     }
 
     function drawGame(){
+      ctx.clearRect(0,0,canvas.width,canvas.height);
       drawMap();
-      drawTile(player.x, player.y, player.color, true); // 玩家彩色方块
-      drawTile(gift.x, gift.y, gift.symbol);
-      drawTile(monster.x, monster.y, monster.symbol);
-      drawTile(goal.x, goal.y, goal.symbol);
+      drawTile(gift);
+      drawTile(monster);
+      drawTile(goal);
+      drawTile(player);
     }
 
-    function movePlayer(dx, dy){
+    function movePlayer(dx,dy){
       if(gameOver) return;
-      const newX = player.x + dx;
-      const newY = player.y + dy;
-      if(newX >=0 && newX<cols && newY>=0 && newY<rows && map[newY][newX]===0){
-        player.x = newX;
-        player.y = newY;
+      const nx = player.x+dx;
+      const ny = player.y+dy;
+      if(ny>=0 && ny<rows && nx>=0 && nx<cols && map[ny][nx]===0){
+        player.x = nx;
+        player.y = ny;
         checkCollisions();
         drawGame();
       }
@@ -158,6 +168,24 @@
     document.getElementById("downBtn").addEventListener("click", ()=>movePlayer(0,1));
     document.getElementById("leftBtn").addEventListener("click", ()=>movePlayer(-1,0));
     document.getElementById("rightBtn").addEventListener("click", ()=>movePlayer(1,0));
+
+    // 怪物随机移动
+    setInterval(()=>{
+      if(gameOver) return;
+      const dirs = [[0,1],[1,0],[0,-1],[-1,0]];
+      shuffle(dirs);
+      for(const [dx,dy] of dirs){
+        const nx = monster.x+dx;
+        const ny = monster.y+dy;
+        if(ny>=0 && ny<rows && nx>=0 && nx<cols && map[ny][nx]===0){
+          monster.x = nx;
+          monster.y = ny;
+          break;
+        }
+      }
+      checkCollisions();
+      drawGame();
+    },600);
 
     drawGame();
   </script>
