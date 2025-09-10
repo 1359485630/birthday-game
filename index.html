@@ -7,10 +7,10 @@
   <style>
     body, html { margin: 0; padding: 0; overflow: hidden; font-family: sans-serif; background: #f0f0f0; }
     #gameArea { position: relative; width: 100vw; height: 100vh; }
-    canvas { display: block; }
+    canvas { display: block; background: #fff; margin: auto; }
     #controls { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); display: flex; }
-    .btn { width: 50px; height: 50px; margin: 5px; background-color: #ff4081; border: none; border-radius: 50%; cursor: pointer; }
-    .btn img { width: 30px; height: 30px; }
+    .btn { width: 60px; height: 60px; margin: 5px; background-color: #ff4081; border: none; border-radius: 50%; cursor: pointer; }
+    .btn img { width: 40px; height: 40px; }
   </style>
 </head>
 <body>
@@ -18,10 +18,10 @@
     <canvas id="gameCanvas"></canvas>
   </div>
   <div id="controls">
-    <button class="btn" id="upBtn"><img src="https://i.imgur.com/3n8O0uP.png" alt="上"></button>
-    <button class="btn" id="downBtn"><img src="https://i.imgur.com/1ghYp8V.png" alt="下"></button>
-    <button class="btn" id="leftBtn"><img src="https://i.imgur.com/W4C0rKD.png" alt="左"></button>
-    <button class="btn" id="rightBtn"><img src="https://i.imgur.com/GN2NQEd.png" alt="右"></button>
+    <button class="btn" id="upBtn">⬆️</button>
+    <button class="btn" id="downBtn">⬇️</button>
+    <button class="btn" id="leftBtn">⬅️</button>
+    <button class="btn" id="rightBtn">➡️</button>
   </div>
   <script>
     const canvas = document.getElementById('gameCanvas');
@@ -31,34 +31,40 @@
     const leftBtn = document.getElementById('leftBtn');
     const rightBtn = document.getElementById('rightBtn');
 
-    const tileSize = 40;
+    const tileSize = 60; // 放大格子
     const rows = 10;
     const cols = 10;
+
     const player = { x: cols - 1, y: rows - 1, img: new Image() };
-    const gift = { x: 0, y: 0, img: new Image() };
-    const monster = { x: 4, y: 4, img: new Image() };
-    const goal = { x: 0, y: 0, img: new Image() };
+    const gift = { x: 0, y: 0, symbol: "🎁" };
+    const monster = { x: 4, y: 4, symbol: "👾" };
+    const goal = { x: 0, y: 0, symbol: "🎂" };
 
     let gameOver = false;
 
-    player.img.src = 'https://i.imgur.com/6bZ3J8p.png';
-    gift.img.src = 'https://i.imgur.com/hX4oE0N.png';
-    monster.img.src = 'https://i.imgur.com/9L0Xv2T.png';
-    goal.img.src = 'https://i.imgur.com/7wQGJ6c.png';
+    // 玩家头像图片（可替换为你想用的图片）
+    player.img.src = 'https://cdn.pixabay.com/photo/2017/08/30/01/40/animal-2695561_960_720.png';
 
     canvas.width = cols * tileSize;
     canvas.height = rows * tileSize;
 
-    function drawTile(x, y, img) {
-      ctx.drawImage(img, x * tileSize, y * tileSize, tileSize, tileSize);
+    function drawTile(x, y, content, isImage = false) {
+      if (isImage) {
+        ctx.drawImage(content, x * tileSize, y * tileSize, tileSize, tileSize);
+      } else {
+        ctx.font = `${tileSize * 0.8}px sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(content, x * tileSize + tileSize/2, y * tileSize + tileSize/2);
+      }
     }
 
     function draw() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      drawTile(player.x, player.y, player.img);
-      drawTile(gift.x, gift.y, gift.img);
-      drawTile(monster.x, monster.y, monster.img);
-      drawTile(goal.x, goal.y, goal.img);
+      drawTile(player.x, player.y, player.img, true);
+      drawTile(gift.x, gift.y, gift.symbol);
+      drawTile(monster.x, monster.y, monster.symbol);
+      drawTile(goal.x, goal.y, goal.symbol);
     }
 
     function movePlayer(dx, dy) {
