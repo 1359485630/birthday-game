@@ -5,12 +5,48 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>熊瑶的生日迷宫游戏</title>
   <style>
-    body, html { margin: 0; padding: 0; overflow: hidden; font-family: sans-serif; background: #f0f0f0; }
-    #gameArea { position: relative; width: 100vw; height: 100vh; }
-    canvas { display: block; background: #fff; margin: auto; }
-    #controls { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); display: flex; }
-    .btn { width: 60px; height: 60px; margin: 5px; background-color: #ff4081; border: none; border-radius: 50%; cursor: pointer; }
-    .btn img { width: 40px; height: 40px; }
+    body, html {
+      margin: 0;
+      padding: 0;
+      font-family: sans-serif;
+      background: #f0f0f0;
+      overflow: hidden;
+    }
+    #gameArea {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+    }
+    canvas {
+      display: block;
+      background: #eee;
+      margin: auto;
+    }
+    /* 方向键十字布局 */
+    #controls {
+      position: fixed;
+      left: 20px;
+      bottom: 20px;
+      width: 120px;
+      height: 120px;
+    }
+    .btn {
+      position: absolute;
+      width: 40px;
+      height: 40px;
+      background-color: #ff4081;
+      border: none;
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+    }
+    #upBtn { top: 0; left: 40px; }
+    #downBtn { bottom: 0; left: 40px; }
+    #leftBtn { top: 40px; left: 0; }
+    #rightBtn { top: 40px; right: 0; }
   </style>
 </head>
 <body>
@@ -26,79 +62,104 @@
   <script>
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
-    const upBtn = document.getElementById('upBtn');
-    const downBtn = document.getElementById('downBtn');
-    const leftBtn = document.getElementById('leftBtn');
-    const rightBtn = document.getElementById('rightBtn');
 
-    const tileSize = 60; // 放大格子
-    const rows = 10;
-    const cols = 10;
-
-    const player = { x: cols - 1, y: rows - 1, img: new Image() };
-    const gift = { x: 0, y: 0, symbol: "🎁" };
-    const monster = { x: 4, y: 4, symbol: "👾" };
-    const goal = { x: 0, y: 0, symbol: "🎂" };
-
-    let gameOver = false;
-
-    // 玩家头像图片（可替换为你想用的图片）
-    player.img.src = 'https://cdn.pixabay.com/photo/2017/08/30/01/40/animal-2695561_960_720.png';
-
+    const tileSize = 50; // 格子大小
+    const cols = 15;     // 横版 15 列
+    const rows = 10;     // 10 行
     canvas.width = cols * tileSize;
     canvas.height = rows * tileSize;
 
-    function drawTile(x, y, content, isImage = false) {
-      if (isImage) {
-        ctx.drawImage(content, x * tileSize, y * tileSize, tileSize, tileSize);
-      } else {
-        ctx.font = `${tileSize * 0.8}px sans-serif`;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(content, x * tileSize + tileSize/2, y * tileSize + tileSize/2);
+    // 简单迷宫地图 0=地板, 1=墙
+    const map = [
+      [0,0,1,0,0,0,0,1,0,0,0,1,0,0,0],
+      [1,0,1,0,1,1,0,1,0,1,0,1,0,1,0],
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+      [0,1,0,1,1,0,1,1,0,1,1,0,1,1,0],
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+      [0,1,1,0,1,1,0,1,1,0,1,1,0,1,0],
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+      [1,0,1,0,1,0,1,0,1,0,1,0,1,0,1],
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+      [0,1,0,1,0,1,0,1,0,1,0,1,0,1,0]
+    ];
+
+    // 玩家位置
+    const player = { x: 0, y: 9, color: "blue" };
+    // 道具和终点
+    const gift = { x: 14, y: 0, symbol: "🎁" };
+    const monster = { x: 7, y: 5, symbol: "👾" };
+    const goal = { x: 14, y: 9, symbol: "🎂" };
+
+    let gameOver = false;
+
+    function drawMap() {
+      for(let y=0; y<rows; y++){
+        for(let x=0; x<cols; x++){
+          if(map[y][x] === 1){
+            ctx.fillStyle = "#444"; // 墙
+          } else {
+            ctx.fillStyle = "#fff"; // 地板
+          }
+          ctx.fillRect(x*tileSize, y*tileSize, tileSize, tileSize);
+          ctx.strokeStyle = "#ccc";
+          ctx.strokeRect(x*tileSize, y*tileSize, tileSize, tileSize);
+        }
       }
     }
 
-    function draw() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      drawTile(player.x, player.y, player.img, true);
+    function drawTile(x, y, content, isColor=false){
+      if(isColor){
+        ctx.fillStyle = content;
+        ctx.fillRect(x*tileSize, y*tileSize, tileSize, tileSize);
+      } else {
+        ctx.font = `${tileSize*0.8}px sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(content, x*tileSize + tileSize/2, y*tileSize + tileSize/2);
+      }
+    }
+
+    function drawGame(){
+      drawMap();
+      drawTile(player.x, player.y, player.color, true); // 玩家彩色方块
       drawTile(gift.x, gift.y, gift.symbol);
       drawTile(monster.x, monster.y, monster.symbol);
       drawTile(goal.x, goal.y, goal.symbol);
     }
 
-    function movePlayer(dx, dy) {
-      if (gameOver) return;
+    function movePlayer(dx, dy){
+      if(gameOver) return;
       const newX = player.x + dx;
       const newY = player.y + dy;
-      if (newX >= 0 && newX < cols && newY >= 0 && newY < rows) {
+      if(newX >=0 && newX<cols && newY>=0 && newY<rows && map[newY][newX]===0){
         player.x = newX;
         player.y = newY;
         checkCollisions();
-        draw();
+        drawGame();
       }
     }
 
-    function checkCollisions() {
-      if (player.x === gift.x && player.y === gift.y) {
-        alert('🎁 收集了礼物！');
+    function checkCollisions(){
+      if(player.x===gift.x && player.y===gift.y){
+        alert("🎁 收集了礼物！");
       }
-      if (player.x === monster.x && player.y === monster.y) {
-        alert('💀 遇到小怪，游戏结束！');
+      if(player.x===monster.x && player.y===monster.y){
+        alert("💀 遇到小怪，游戏结束！");
         gameOver = true;
       }
-      if (player.x === goal.x && player.y === goal.y) {
-        alert('🎉 到达终点，祝熊瑶生日快乐！');
+      if(player.x===goal.x && player.y===goal.y){
+        alert("🎉 到达终点，祝熊瑶生日快乐！");
         gameOver = true;
       }
     }
 
-    upBtn.addEventListener('click', () => movePlayer(0, -1));
-    downBtn.addEventListener('click', () => movePlayer(0, 1));
-    leftBtn.addEventListener('click', () => movePlayer(-1, 0));
-    rightBtn.addEventListener('click', () => movePlayer(1, 0));
+    // 方向键事件
+    document.getElementById("upBtn").addEventListener("click", ()=>movePlayer(0,-1));
+    document.getElementById("downBtn").addEventListener("click", ()=>movePlayer(0,1));
+    document.getElementById("leftBtn").addEventListener("click", ()=>movePlayer(-1,0));
+    document.getElementById("rightBtn").addEventListener("click", ()=>movePlayer(1,0));
 
-    draw();
+    drawGame();
   </script>
 </body>
 </html>
